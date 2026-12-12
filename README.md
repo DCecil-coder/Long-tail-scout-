@@ -1,5 +1,7 @@
 # 🦎 Long Tail Scout
 
+**Live app:** https://dcecil-coder.github.io/Long-tail-scout-/ · **Demo video:** demo.mp4 (115 s)
+
 **A grounded, autonomous Solana long-tail token agent built on live CoinGecko data.**
 Give it a mint address, a ticker, a question ("why did WIF move?") or a mission ("scout new pools") and it plans a multi-step investigation, calls live CoinGecko + Solana onchain tools, scores the token against your risk rules, and writes a short memo in which **every number links to the exact API response it came from** — then a grounding check verifies that no number was invented.
 
