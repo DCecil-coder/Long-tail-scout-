@@ -1,15 +1,27 @@
 // Minimal Solana JSON-RPC client (no deps): mint security, holder concentration, wallet holdings.
 export const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
+// Keyless public endpoints tried in order (the Solana Foundation RPC rejects some browser origins; publicnode allows CORS).
+export const FALLBACK_RPCS = ["https://solana-rpc.publicnode.com"];
 export const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 export const TOKEN_2022 = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 
 export function createSolana({ rpcUrl = DEFAULT_RPC, fetchImpl = (...a) => fetch(...a) } = {}) {
   let id = 0;
+  const urls = rpcUrl === DEFAULT_RPC ? [DEFAULT_RPC, ...FALLBACK_RPCS] : [rpcUrl];
+  const blocked = new Set(); // endpoints that answered 403 (origin not allowed): skip for the rest of the session
   async function rpc(method, params) {
-    const res = await fetchImpl(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || j.error) throw new Error("Solana RPC " + method + " failed: " + (j.error?.message || res.status) + " (set your own RPC URL in Settings, e.g. a free Helius key)");
-    return j.result;
+    let lastErr = "no endpoint";
+    for (const u of urls) {
+      if (blocked.has(u + "|" + method) && urls.length > 1) continue;
+      try {
+        const res = await fetchImpl(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }) });
+        const j = await res.json().catch(() => ({}));
+        if (res.status === 403) blocked.add(u + "|" + method);
+        if (!res.ok || j.error) { lastErr = j.error?.message || String(res.status); continue; }
+        return j.result;
+      } catch (e) { lastErr = e.message; }
+    }
+    throw new Error("Solana RPC " + method + " failed: " + lastErr + " (set your own RPC URL in Settings, e.g. a free Helius key)");
   }
   async function getMint(mint) {
     const r = await rpc("getAccountInfo", [mint, { encoding: "jsonParsed" }]);

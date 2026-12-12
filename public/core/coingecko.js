@@ -27,7 +27,7 @@ export function publicUrl(path, params) {
 export function createCoinGecko(opts = {}) {
   const { proxyBase = null, proKey = null, demoKey = null, fetchImpl = (...a) => fetch(...a), cacheTtlMs = 60_000, onCall = () => {} } = opts;
   const keyed = !!(proxyBase || proKey || demoKey);
-  const minGapMs = opts.minGapMs ?? (keyed ? 250 : 2200);
+  const minGapMs = opts.minGapMs ?? (keyed ? 250 : 2600);
   const cache = new Map();
   let chain = Promise.resolve();
   let last = 0;
@@ -35,13 +35,16 @@ export function createCoinGecko(opts = {}) {
 
   async function raw(path, params) {
     const url = proxyBase ? proxyBase + path + qs(params) : resolveUpstream(path, params, { proKey, demoKey }).url;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 5; attempt++) {
       const wait = last + minGapMs - Date.now();
       if (wait > 0) await sleep(wait);
       last = Date.now();
       calls++;
-      const res = await fetchImpl(url, { headers: { accept: "application/json" } });
-      if (res.status === 429 || res.status >= 500) { onCall({ path, status: res.status, retry: attempt + 1 }); await sleep(Math.min(30000, 4000 * 2 ** attempt)); continue; }
+      let res;
+      try { res = await fetchImpl(url, { headers: { accept: "application/json" } }); }
+      catch (netErr) { // browsers surface a CORS-less 429 as a network error: back off and retry
+        onCall({ path, status: 0, retry: attempt + 1 }); if (attempt === 4) throw new Error("CoinGecko request failed (network/rate limit) on " + path); await sleep(Math.min(20000, 5000 * 2 ** attempt)); continue; }
+      if (res.status === 429 || res.status >= 500) { onCall({ path, status: res.status, retry: attempt + 1 }); await sleep(Math.min(20000, 5000 * 2 ** attempt)); continue; }
       if (!res.ok) { const t = await res.text().catch(() => ""); const e = new Error("CoinGecko " + res.status + " on " + path + (t ? ": " + t.slice(0, 160) : "")); e.status = res.status; throw e; }
       onCall({ path, status: res.status });
       return res.json();

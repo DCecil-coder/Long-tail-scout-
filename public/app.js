@@ -12,13 +12,14 @@ const S = JSON.parse(localStorage.getItem("lts.settings") || "{}");
 let proxy = false, tier = "keyless", cg, sol, busy = false, lastResult = null;
 
 async function init() {
-  try { const r = await fetch("/api/health"); if (r.ok) { const h = await r.json(); proxy = h.proxy === true; tier = h.cgTier || "keyless"; } } catch {}
+  const staticHost = /\.github\.io$/.test(location.hostname); // static hosting: no /api proxy, call CoinGecko + Solana directly from the browser
+  if (!staticHost) try { const r = await fetch("/api/health"); if (r.ok) { const h = await r.json(); proxy = h.proxy === true; tier = h.cgTier || "keyless"; } } catch {}
   build(); loadSettingsUI(); renderWatch();
   try { const r = await TOOL_MAP.sol_price.run({ cg, addEvidence: () => "" }); $("solPrice").textContent = "SOL " + fmtUsd(r.solUsd) + " " + fmtPct(r.sol24hPct); } catch {}
   const q = new URLSearchParams(location.search).get("q"); if (q) { $("goal").value = q; run(q); }
 }
 function build() {
-  cg = createCoinGecko(S.demoKey ? { demoKey: S.demoKey } : proxy ? { proxyBase: "/api/cg", minGapMs: tier === "keyless" ? 2200 : 250 } : {});
+  cg = createCoinGecko(S.demoKey ? { demoKey: S.demoKey } : proxy ? { proxyBase: "/api/cg", minGapMs: tier === "keyless" ? 2600 : 250 } : {});
   sol = createSolana({ rpcUrl: S.rpc || (proxy ? "/api/rpc" : DEFAULT_RPC) });
   $("dataMode").textContent = "data: CoinGecko " + (cg.mode === "proxy" ? "via server · " + tier : cg.mode) + (cg.mode === "keyless" || tier === "keyless" ? " (rate-limited)" : "");
 }

@@ -70,11 +70,23 @@ export const TOOLS = [
       const out = { trades: t.length, buys: b, sells: s, buyVolUsd: bv, sellVolUsd: sv, buySellRatio: sv > 0 ? bv / sv : null, uniqueTraders: traders.size, largestTradeUsd: maxT };
       const ev = ctx.addEvidence("CoinGecko onchain: recent trades", ctx.cg.publicUrl(path, {}), out); return { evidence: ev, flow: out }; } },
   { name: "solana_mint_security", description: "Read the SPL mint directly from Solana: mint authority, freeze authority, supply, Token-2022 extensions.", parameters: { type: "object", properties: { address: { type: "string" } }, required: ["address"] },
-    async run(ctx, { address }) { const m = await ctx.sol.getMint(address);
-      const ev = ctx.addEvidence("Solana RPC getAccountInfo (mint)", "solana:" + address + " @slot " + m.slot, m); return { evidence: ev, mint: m }; } },
+    async run(ctx, { address }) {
+      try { const m = await ctx.sol.getMint(address); const ev = ctx.addEvidence("Solana RPC getAccountInfo (mint)", "solana:" + address + " @slot " + m.slot, m); return { evidence: ev, mint: m }; }
+      catch (e) { // RPC unreachable (e.g. browser-origin blocked): fall back to CoinGecko onchain Token Info, clearly labelled
+        const ip = NET + "/tokens/" + address + "/info"; const ij = await ctx.cg.get(ip, {}); const ia = ij.data?.attributes || {};
+        if (ia.mint_authority === undefined && ia.freeze_authority === undefined) throw e;
+        const live = (v) => (v && v !== "no" ? v : null);
+        const m = { program: "n/a (via CoinGecko Token Info)", supply: null, decimals: ia.decimals ?? null, mintAuthority: live(ia.mint_authority), freezeAuthority: live(ia.freeze_authority), extensions: [], source: "coingecko-token-info" };
+        const ev = ctx.addEvidence("CoinGecko onchain Token Info: mint/freeze authority (Solana RPC unavailable)", ctx.cg.publicUrl(ip, {}), m); return { evidence: ev, mint: m }; } } },
   { name: "solana_holder_concentration", description: "Largest token accounts from Solana RPC: top-1 / top-10 share of supply (includes pool vaults).", parameters: { type: "object", properties: { address: { type: "string" } }, required: ["address"] },
-    async run(ctx, { address, supply }) { let sup = supply; if (!sup) sup = (await ctx.sol.getMint(address)).supply;
-      const h = await ctx.sol.getHolderConcentration(address, sup); const ev = ctx.addEvidence("Solana RPC getTokenLargestAccounts", "solana:" + address + " @slot " + h.slot, h); return { evidence: ev, holders: h }; } },
+    async run(ctx, { address, supply }) {
+      try { let sup = supply; if (!sup) sup = (await ctx.sol.getMint(address)).supply;
+        const h = await ctx.sol.getHolderConcentration(address, sup); const ev = ctx.addEvidence("Solana RPC getTokenLargestAccounts", "solana:" + address + " @slot " + h.slot, h); return { evidence: ev, holders: h }; }
+      catch (e) { // RPC unreachable: use CoinGecko onchain Token Info holder distribution instead
+        const ip = NET + "/tokens/" + address + "/info"; const ij = await ctx.cg.get(ip, {}); const ia = ij.data?.attributes || {};
+        const top10 = num(ia.holders?.distribution_percentage?.top_10); if (top10 === null || top10 === undefined) throw e;
+        const h = { top1Pct: null, top10Pct: top10, holderCount: ia.holders?.count ?? null, accountsSampled: null, source: "coingecko-token-info" };
+        const ev = ctx.addEvidence("CoinGecko onchain Token Info: holder distribution (Solana RPC unavailable)", ctx.cg.publicUrl(ip, {}), h); return { evidence: ev, holders: h }; } } },
   { name: "coin_market_context", description: "CoinGecko coin data for a Solana contract: rank, categories, 7d/30d change, ATH distance.", parameters: { type: "object", properties: { address: { type: "string" } }, required: ["address"] },
     async run(ctx, { address }) { const path = "/coins/solana/contract/" + address; let j;
       try { j = await ctx.cg.get(path, {}); } catch (e) { if (e.status === 404) return { listed: false, note: "Not listed on CoinGecko aggregated markets (pure long-tail DEX token)." }; throw e; }
