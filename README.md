@@ -93,7 +93,9 @@ The same `core/` modules run in the browser, in Node (CLI) and on Cloudflare —
 
 ## Screenshots
 
-Add 2–4 screenshots/GIFs to `docs/screenshots/` (due-diligence memo with evidence, scout brief, autopilot alerts, wallet scan).
+| Due diligence (cited memo, verdict, evidence) | New-pool scout brief | "Why did it move?" |
+|---|---|---|
+| ![dd](docs/screenshots/01-due-diligence.png) | ![scout](docs/screenshots/02-scout.png) | ![why](docs/screenshots/03-why-move.png) |
 
 ## Disclaimer
 
