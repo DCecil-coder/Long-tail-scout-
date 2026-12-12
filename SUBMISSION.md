@@ -1,12 +1,12 @@
 # Superteam Earn submission — Long Tail Scout (AI Agents track)
 
-> Ready-to-paste text. Replace the three ⟨placeholders⟩ before submitting.
+> Ready-to-paste text. Live app + GitHub links are filled in; only the demo video link (⟨…⟩ below) is left: upload demo.mp4 (in this repo, 115 s, 1280×720) to YouTube/Loom/X and paste the link.
 
 **Project name:** Long Tail Scout
 
 **Links**
-- Live app: ⟨https://long-tail-scout.pages.dev⟩
-- GitHub repo (public): ⟨https://github.com/<you>/long-tail-scout⟩
+- Live app: https://dcecil-coder.github.io/Long-tail-scout-/
+- GitHub repo (public): https://github.com/DCecil-coder/Long-tail-scout-
 - Demo video (≤ 3 min): ⟨YouTube / Loom / X link⟩
 
 **One-liner:** A grounded, autonomous Solana long-tail token agent: give it a mint, a ticker or a mission and it investigates with live CoinGecko + Solana onchain data, scores the risk, and writes a memo where every number links to the API response behind it.
@@ -25,7 +25,7 @@
 
 **How Solana is used:** Solana onchain market data throughout; direct Solana RPC reads of the mint account (mint/freeze authority, supply, Token-2022 extensions) and largest token accounts; Phantom wallet connection and wallet holdings scan.
 
-**Runs with zero keys and zero paid services;** deploys free on Cloudflare Pages. No API keys are committed.
+**Runs with zero keys and zero paid services;** is live free on GitHub Pages (static, calls CoinGecko + Solana straight from the browser); also deploys free on Cloudflare Pages with a server-side key proxy. No API keys are committed.
 
 ---
 
