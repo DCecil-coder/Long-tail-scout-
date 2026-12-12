@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Long Tail Scout — grounded Solana token agent on CoinGecko data</title>
+<meta name="description" content="An autonomous Solana long-tail token agent: due diligence, new-pool scouting, move explanations and wallet risk scans. Every number cites live CoinGecko or Solana onchain evidence." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦎</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">🦎</span><div><h1>Long Tail Scout</h1><p>Grounded Solana token agent · live CoinGecko + onchain data</p></div></div>
+  <div class="status">
+    <span id="solPrice" class="pill">SOL —</span>
+    <span id="dataMode" class="pill">data: …</span>
+    <button id="connectWallet" class="btn ghost">Connect Phantom</button>
+  </div>
+</header>
+<nav class="tabs">
+  <button class="tab active" data-tab="agent">Agent</button>
+  <button class="tab" data-tab="autopilot">Autopilot &amp; Watchlist</button>
+  <button class="tab" data-tab="settings">Settings</button>
+</nav>
+<main>
+  <section id="tab-agent" class="tabpane active">
+    <form id="goalForm" class="goal">
+      <input id="goal" autocomplete="off" placeholder="Ask the agent: a Solana mint address, “dd $WIF”, “why did BONK move?”, “scout new pools”, “trending”…" />
+      <button class="btn primary" id="runBtn">Run agent</button>
+    </form>
+    <div class="chips" id="chips">
+      <button class="chip" data-goal="scout new pools">🔭 Scout new pools</button>
+      <button class="chip" data-goal="dd DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">🛡 Due diligence: BONK mint</button>
+      <button class="chip" data-goal="why did WIF move?">📈 Why did WIF move?</button>
+      <button class="chip" data-goal="what's trending on solana">🔥 Trending</button>
+    </div>
+    <div class="grid">
+      <div class="card trace"><div class="card-h"><h2>Agent trace</h2><span id="traceMeta" class="muted"></span></div><ol id="trace" class="trace-list"><li class="muted">Tool calls, reasoning and evidence IDs stream here.</li></ol></div>
+      <div class="col">
+        <div class="card"><div class="card-h"><h2>Memo</h2><span id="verdict"></span></div><div id="memo" class="memo muted">The agent's answer appears here. Every figure carries an evidence tag you can click.</div><div id="spark"></div><div id="flags"></div><div id="memoActions" class="actions"></div></div>
+        <div class="card"><div class="card-h"><h2>Evidence</h2><span id="grounding"></span></div><ol id="evidence" class="evidence"></ol></div>
+      </div>
+    </div>
+  </section>
+  <section id="tab-autopilot" class="tabpane">
+    <div class="grid">
+      <div class="card"><div class="card-h"><h2>Autopilot</h2><span id="apStatus" class="pill">stopped</span></div>
+        <p class="muted">While this tab is open the agent works on its own: it re-scouts new Solana pools and re-checks your watchlist every interval, and alerts you (browser notification) when a rule trips. For 24/7 headless runs, use <code>npm run watch</code> (posts to Discord/Telegram).</p>
+        <div class="row"><label>Every <input id="apEvery" type="number" min="2" value="10" /> min</label><label>Alert on price move ≥ <input id="apMove" type="number" value="15" />%</label><label>or liquidity drop ≥ <input id="apLiq" type="number" value="30" />%</label><label><input id="apScout" type="checkbox" checked /> include scout brief</label></div>
+        <div class="row"><button id="apToggle" class="btn primary">Start autopilot</button><button id="apNow" class="btn ghost">Run cycle now</button></div>
+        <ol id="apLog" class="trace-list small"></ol>
+      </div>
+      <div class="card"><div class="card-h"><h2>Watchlist</h2><span class="muted">saved locally</span></div><table class="tbl"><thead><tr><th>Token</th><th>Added @</th><th>Now</th><th>Δ</th><th>Liquidity</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
+    </div>
+  </section>
+  <section id="tab-settings" class="tabpane">
+    <form class="grid" id="settingsForm" onsubmit="return false" autocomplete="off">
+      <div class="card"><h2>Data</h2>
+        <label class="field">CoinGecko Demo API key <span class="muted">(optional, free at coingecko.com/en/api — stored only in this browser)</span><input id="sDemo" type="password" placeholder="CG-…" /></label>
+        <label class="field">Solana RPC URL <span class="muted">(optional; default public mainnet RPC — a free Helius/Triton URL is more reliable)</span><input id="sRpc" placeholder="https://api.mainnet-beta.solana.com" /></label>
+        <h3>Risk rules</h3>
+        <div class="row"><label>Min liquidity $<input id="rLiq" type="number" value="25000" /></label><label>Max top-10 %<input id="rTop10" type="number" value="60" /></label><label>Min pool age h<input id="rAge" type="number" value="6" /></label><label>Max FDV/liq<input id="rFdv" type="number" value="200" /></label></div>
+      </div>
+      <div class="card"><h2>LLM planner (optional, BYOK)</h2>
+        <p class="muted">Without a key the agent uses its built-in deterministic planner (fully functional). With a key, an LLM chooses tools itself via function-calling; the grounding check still verifies every number.</p>
+        <label class="field">Endpoint<select id="sEndpoint"><option value="https://api.x.ai/v1/chat/completions">xAI Grok</option><option value="https://api.openai.com/v1/chat/completions">OpenAI</option><option value="https://openrouter.ai/api/v1/chat/completions">OpenRouter</option></select></label>
+        <label class="field">Model<input id="sModel" value="grok-4-fast" /></label>
+        <label class="field">API key<input id="sKey" type="password" placeholder="xai-… / sk-…" /></label>
+        <label class="row"><input id="sUseLlm" type="checkbox" /> Use LLM planner</label>
+        <button id="saveSettings" class="btn primary" type="button">Save settings</button> <span id="saved" class="muted"></span>
+      </div>
+    </form>
+  </section>
+</main>
+<footer>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a> (aggregated + onchain/GeckoTerminal APIs) and Solana mainnet RPC. Not financial advice.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
