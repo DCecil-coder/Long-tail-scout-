@@ -1,0 +1,4 @@
+name = "long-tail-scout"
+pages_build_output_dir = "public"
+compatibility_date = "2026-12-01"
+# Secrets (never committed): npx wrangler pages secret put CG_DEMO_API_KEY  (and optionally SOLANA_RPC_URL, XAI_API_KEY)

@@ -1,0 +1,21 @@
+{
+  "name": "long-tail-scout",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Grounded Solana long-tail token agent on live CoinGecko data",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node test/live-smoke.mjs",
+    "agent": "node cli/agent.mjs",
+    "watch": "node cli/agent.mjs --watch 15 scout new pools",
+    "pages:dev": "npx wrangler pages dev public",
+    "pages:deploy": "npx wrangler pages deploy public --project-name long-tail-scout"
+  },
+  "license": "MIT"
+}
